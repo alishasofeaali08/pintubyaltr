@@ -5,7 +5,8 @@ import { requireAdmin, requireAuth } from '../middleware/auth.js'
 import { PAYMENT_METHODS } from './paymentMethods.js'
 
 const router = Router()
-const TIER_PRICES = { Bronze: 0, Silver: 19.9, Gold: 39.9, Platinum: 69.9 }
+const TIER_MONTHLY_PRICES = { Bronze: 0, Silver: 19.9, Gold: 39.9, Platinum: 69.9, Enterprise: 119.9 }
+const tierPrice = (tier, period) => TIER_MONTHLY_PRICES[tier] * (period === 'yearly' ? 10 : 1)
 
 router.get('/', requireAuth, async (req, res, next) => {
   try {
@@ -47,10 +48,12 @@ router.post('/topup', requireAuth, async (req, res, next) => {
 router.post('/upgrade', requireAuth, async (req, res, next) => {
   try {
     const tier = req.body?.tier
+    const billingPeriod = req.body?.billingPeriod || 'monthly'
     if (!TIER_NAMES.includes(tier)) return res.status(400).json({ error: 'Invalid membership tier.' })
+    if (!['monthly', 'yearly'].includes(billingPeriod)) return res.status(400).json({ error: 'Invalid billing period.' })
 
     const user = await User.findById(req.user._id)
-    const amount = Math.max(0, TIER_PRICES[tier] - TIER_PRICES[user.tier])
+    const amount = Math.max(0, tierPrice(tier, billingPeriod) - tierPrice(user.tier, user.billingPeriod || 'monthly'))
     if (amount > user.wallet) {
       return res.status(400).json({
         error: `Insufficient balance. You need RM${amount.toFixed(2)} but have RM${user.wallet.toFixed(2)}.`,
@@ -59,6 +62,7 @@ router.post('/upgrade', requireAuth, async (req, res, next) => {
 
     user.wallet = Math.round((user.wallet - amount) * 100) / 100
     user.tier = tier
+    user.billingPeriod = billingPeriod
     await user.save()
     if (amount > 0) {
       await Transaction.create({
@@ -66,6 +70,7 @@ router.post('/upgrade', requireAuth, async (req, res, next) => {
         userName: user.username,
         type: 'upgrade',
         tier,
+        billingPeriod,
         amount,
       })
     }

@@ -563,6 +563,25 @@ textarea {
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 14px;
 }
+.plan-audience-tabs {
+  display: flex;
+  width: fit-content;
+  margin: 16px auto;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+}
+.plan-audience-tabs button {
+  min-width: 100px;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.plan-audience-tabs button.active { background: white; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.12); }
 
 .tier-card {
   display: flex;
@@ -580,6 +599,28 @@ textarea {
 .tier-card.silver { border-color: #b8c0c8; }
 .tier-card.gold { border-color: #d8bd72; }
 .tier-card.platinum { border-color: #9d8cc4; }
+.tier-card.enterprise { border-color: #6f7d5a; background: rgba(240, 244, 232, 0.45); }
+.enterprise-plan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 18px;
+  padding: 22px;
+  border: 1px solid #6f7d5a;
+  border-radius: 14px;
+  background: linear-gradient(120deg, rgba(230, 233, 215, 0.8), rgba(255, 255, 255, 0.8));
+}
+.enterprise-plan.selected { box-shadow: 0 0 0 2px rgba(111, 125, 90, 0.25); }
+.enterprise-plan h3 { margin: 10px 0 4px; }
+.enterprise-plan p { margin-bottom: 8px; color: var(--muted); }
+.enterprise-plan ul { margin: 0 0 10px; padding-left: 20px; line-height: 1.6; }
+.enterprise-listing-link { font-weight: 700; color: var(--accent-dark); }
+.enterprise-business-prompt { margin: 16px 0 0 !important; font-weight: 600; }
+.enterprise-business-prompt a { color: var(--accent-dark); }
+@media (max-width: 640px) {
+  .enterprise-plan { align-items: stretch; flex-direction: column; }
+}
 .tier-card.selected {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(111, 125, 90, 0.25);

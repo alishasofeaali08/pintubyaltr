@@ -26,12 +26,12 @@ export default function Layout() {
   const location = useLocation()
   const [activeMenu, setActiveMenu] = useState(null)
   const navRef = useRef(null)
+  const isAuthPage = ['/login', '/signup', '/admin/login'].includes(location.pathname)
 
   useEffect(() => {
-    const isAuthPage = ['/login', '/signup'].includes(location.pathname)
     document.body.classList.toggle('auth-background', isAuthPage)
     return () => document.body.classList.remove('auth-background')
-  }, [location.pathname])
+  }, [isAuthPage])
 
   useEffect(() => {
     const closeOnOutside = (event) => {
@@ -79,7 +79,7 @@ export default function Layout() {
 
       <footer className="site-footer">© {currentYear} PINTU · The Gateway to Better Property Living.</footer>
 
-      <div className="bottom-nav-wrap" ref={navRef}>
+      {!isAuthPage && <div className="bottom-nav-wrap" ref={navRef}>
         {activeMenu === 'services' && (
           <div className="nav-popover left" role="menu" aria-label="Services">
             <p className="popover-title">Services</p>
@@ -177,7 +177,7 @@ export default function Layout() {
             </button>
           </div>
         </nav>
-      </div>
+      </div>}
     </div>
   )
 }

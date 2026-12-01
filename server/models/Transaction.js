@@ -8,6 +8,7 @@ const transactionSchema = new Schema(
     userName: { type: String, default: '' },
     type: { type: String, enum: ['top-up', 'upgrade'], required: true },
     tier: { type: String, default: null },
+    billingPeriod: { type: String, enum: ['monthly', 'yearly'], default: null },
     amount: { type: Number, required: true },
     method: { type: String, default: '' },
     date: { type: Date, default: Date.now },

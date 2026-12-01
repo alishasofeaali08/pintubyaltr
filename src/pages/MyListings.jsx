@@ -80,6 +80,7 @@ export default function MyListings() {
                       <span className="property-tag">{listing.type}</span>
                       <span className="property-price">RM{Number(listing.price).toLocaleString('en-MY')}<small> / month</small></span>
                     </div>
+                    {listing.ownerTier && listing.ownerTier !== 'Bronze' && <span className="role-badge">{listing.ownerTier} visibility</span>}
                     <h3>{listing.title}</h3>
                     <p className="property-location">{listing.location}</p>
                     <div className="property-features">

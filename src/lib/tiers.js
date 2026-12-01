@@ -45,9 +45,15 @@ export const TIERS = {
       'Advanced AI-powered advertising recommendations',
     ],
   },
+  Enterprise: {
+    price: 119.9,
+    description: 'Maximum exposure and priority tools for high volume property teams.',
+    benefits: ['All Platinum benefits', 'Top placement in property listings', 'Priority exposure across marketplace browsing', 'Designed for property teams'],
+  },
 }
 
-export const TIER_ORDER = ['Bronze', 'Silver', 'Gold', 'Platinum']
+export const TIER_ORDER = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Enterprise']
+export const yearlyTierPrice = (monthlyPrice) => Math.round(monthlyPrice * 10 * 100) / 100
 export const STARTING_BALANCE = 0
 
 export async function getWallet(limit = 5) {
@@ -63,8 +69,8 @@ export async function addFunds(amount, method) {
   return { ok: true, balance }
 }
 
-export async function upgradeTier(tier) {
-  const result = await api.post('/wallet/upgrade', { tier })
+export async function upgradeTier(tier, billingPeriod = 'monthly') {
+  const result = await api.post('/wallet/upgrade', { tier, billingPeriod })
   return result
 }
 

@@ -3,13 +3,15 @@ import Modal from '../components/Modal'
 import PageHeading from '../components/PageHeading'
 import UserRating from '../components/UserRating'
 import { useAuth } from '../context/useAuth'
-import { TIERS, TIER_ORDER, addFunds, getWallet, upgradeTier } from '../lib/tiers'
+import { TIERS, TIER_ORDER, addFunds, getWallet, upgradeTier, yearlyTierPrice } from '../lib/tiers'
 import { getPaymentSettings } from '../lib/paymentMethods'
 import { Link } from 'react-router-dom'
 
 export default function Dashboard() {
   const { user, updateProfile, refresh } = useAuth()
   const currentTier = user.tier || 'Bronze'
+  const [billingPeriod, setBillingPeriod] = useState(user.billingPeriod || 'monthly')
+  const [planAudience, setPlanAudience] = useState('personal')
 
   const [editing, setEditing] = useState(false)
   const [feedback, setFeedback] = useState('')
@@ -89,13 +91,15 @@ export default function Dashboard() {
   }
 
   const selectTier = async (target) => {
-    if (target === currentTier) return
-    const amount = Math.max(0, TIERS[target].price - TIERS[currentTier].price)
+    if (target === currentTier && billingPeriod === (user.billingPeriod || 'monthly')) return
+    const price = (tier) => billingPeriod === 'yearly' ? yearlyTierPrice(TIERS[tier].price) : TIERS[tier].price
+    const currentPrice = (tier) => (user.billingPeriod || 'monthly') === 'yearly' ? yearlyTierPrice(TIERS[tier].price) : TIERS[tier].price
+    const amount = Math.max(0, price(target) - currentPrice(currentTier))
     const action = amount > 0 ? 'Upgrade to' : 'Switch to'
     if (!window.confirm(`${action} ${target}${amount > 0 ? ` for RM${amount.toFixed(2)}` : ' (free)'}?`)) return
 
     try {
-      await upgradeTier(target)
+      await upgradeTier(target, billingPeriod)
       await refresh()
       await refreshWallet()
       setTierFeedback(`${action} ${target} successful.`)
@@ -158,7 +162,7 @@ export default function Dashboard() {
               {transactions.map((item) => (
                 <div className="transaction-item" key={item._id || item.id}>
                   <div>
-                    <strong>{item.type === 'top-up' ? 'Wallet top-up' : `${item.tier} membership`}</strong>
+                    <strong>{item.type === 'top-up' ? 'Wallet top-up' : `${item.tier} membership${item.billingPeriod ? ` · ${item.billingPeriod}` : ''}`}</strong>
                     <small>{new Date(item.date).toLocaleString()}</small>
                     {item.method && <small>Method: {item.method}</small>}
                   </div>
@@ -191,15 +195,26 @@ export default function Dashboard() {
             <h2>RM{balance.toFixed(2)}</h2>
           </div>
         </div>
-        <div className="tier-grid">
-          {TIER_ORDER.map((name) => {
-            const price = TIERS[name].price
-            const difference = Math.max(0, price - TIERS[currentTier].price)
-            const isCurrent = name === currentTier
+        <div className="section-heading" style={{ marginTop: 20 }}>
+          <div><h3>Choose billing</h3><p>Yearly plans cost 10 monthly payments.</p></div>
+          <select aria-label="Billing period" value={billingPeriod} onChange={(event) => setBillingPeriod(event.target.value)}>
+            <option value="monthly">Monthly</option><option value="yearly">Yearly</option>
+          </select>
+        </div>
+        <div className="plan-audience-tabs" role="tablist" aria-label="Membership type">
+          <button type="button" role="tab" aria-selected={planAudience === 'personal'} className={planAudience === 'personal' ? 'active' : ''} onClick={() => setPlanAudience('personal')}>Personal</button>
+          <button type="button" role="tab" aria-selected={planAudience === 'business'} className={planAudience === 'business' ? 'active' : ''} onClick={() => setPlanAudience('business')}>Business</button>
+        </div>
+        {planAudience === 'personal' && <div className="tier-grid">
+          {TIER_ORDER.filter((name) => name !== 'Enterprise').map((name) => {
+            const price = billingPeriod === 'yearly' ? yearlyTierPrice(TIERS[name].price) : TIERS[name].price
+            const existingPrice = (user.billingPeriod || 'monthly') === 'yearly' ? yearlyTierPrice(TIERS[currentTier].price) : TIERS[currentTier].price
+            const difference = Math.max(0, price - existingPrice)
+            const isCurrent = name === currentTier && billingPeriod === (user.billingPeriod || 'monthly')
             return (
               <article className={`tier-card ${name.toLowerCase()}${isCurrent ? ' selected' : ''}`} key={name}>
                 <h3>{name}</h3>
-                <h2>{price === 0 ? 'FREE' : `RM${price.toFixed(2)}`}</h2>
+                <h2>{price === 0 ? 'FREE' : `RM${price.toFixed(2)}`}<small> / {billingPeriod === 'yearly' ? 'year' : 'month'}</small></h2>
                 <ul>{TIERS[name].benefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
                 <button
                   type="button"
@@ -212,7 +227,23 @@ export default function Dashboard() {
               </article>
             )
           })}
-        </div>
+        </div>}
+        {planAudience === 'business' && <article id="business-plan" className={`enterprise-plan${currentTier === 'Enterprise' ? ' selected' : ''}`}>
+          <div className="enterprise-plan-copy">
+            <span className="role-badge">Business plan</span>
+            <h3>Enterprise · RM{(billingPeriod === 'yearly' ? yearlyTierPrice(TIERS.Enterprise.price) : TIERS.Enterprise.price).toFixed(2)} / {billingPeriod === 'yearly' ? 'year' : 'month'}</h3>
+            <p>More capability and visibility for your business.</p>
+            <ul>{TIERS.Enterprise.benefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
+          </div>
+          <button
+            type="button"
+            className="primary-btn"
+            disabled={currentTier === 'Enterprise' && billingPeriod === (user.billingPeriod || 'monthly')}
+            onClick={() => selectTier('Enterprise')}
+          >
+            {currentTier === 'Enterprise' && billingPeriod === (user.billingPeriod || 'monthly') ? 'Current Tier' : 'Choose Enterprise'}
+          </button>
+        </article>}
       </section>
 
       <Modal open={editing} title="Edit Profile" subtitle="Update your personal information." onClose={() => setEditing(false)}>

@@ -3,7 +3,7 @@ import mongoose from 'mongoose'
 const { Schema, model } = mongoose
 
 export const ROLES = ['Admin', 'Tenant', 'Landlord', 'Property Manager']
-export const TIER_NAMES = ['Bronze', 'Silver', 'Gold', 'Platinum']
+export const TIER_NAMES = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Enterprise']
 
 const userSchema = new Schema(
   {
@@ -15,6 +15,7 @@ const userSchema = new Schema(
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ROLES, default: 'Tenant' },
     tier: { type: String, enum: TIER_NAMES, default: 'Bronze' },
+    billingPeriod: { type: String, enum: ['monthly', 'yearly'], default: 'monthly' },
     wallet: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true, versionKey: false },
@@ -39,5 +40,6 @@ export function publicUser(user) {
     phone: user.phone || '',
     role: user.role || 'Tenant',
     tier: user.tier || 'Bronze',
+    billingPeriod: user.billingPeriod || 'monthly',
   }
 }

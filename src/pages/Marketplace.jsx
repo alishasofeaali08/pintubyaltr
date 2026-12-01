@@ -85,6 +85,7 @@ export default function Marketplace() {
       return matchesSearch && matchesType && matchesPrice
     })
     result.sort((a, b) => {
+      if ((b.exposureRank || 0) !== (a.exposureRank || 0)) return (b.exposureRank || 0) - (a.exposureRank || 0)
       if (sort === 'low') return a.price - b.price
       if (sort === 'high') return b.price - a.price
       return new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
@@ -270,6 +271,7 @@ export default function Marketplace() {
                     <span className="property-tag">{listing.type}</span>
                     <div className="property-price">RM{Number(listing.price).toLocaleString('en-MY')}<small> / month</small></div>
                   </div>
+                  {listing.ownerTier && listing.ownerTier !== 'Bronze' && <span className="role-badge" title="Marketplace visibility is boosted by the owner's membership tier">{listing.ownerTier} visibility</span>}
                   <h3>{listing.title}</h3>
                   <p className="property-location">📍 {listing.location}</p>
                   <div className="property-features">

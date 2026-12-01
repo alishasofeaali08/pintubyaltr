@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { Listing } from '../models/Listing.js'
+import { User } from '../models/User.js'
 import { canPublishListings, requireAuth } from '../middleware/auth.js'
 
 const router = Router()
@@ -29,7 +30,16 @@ function validate(fields) {
 router.get('/', async (req, res, next) => {
   try {
     const listings = await Listing.find().sort({ createdAt: -1 }).lean()
-    return res.json({ listings: listings.map((item) => ({ ...item, id: String(item._id) })) })
+    const ownerIds = [...new Set(listings.map((item) => item.ownerId).filter(Boolean))]
+    const owners = await User.find({ _id: { $in: ownerIds } }).select('_id tier billingPeriod').lean()
+    const ownerPlans = new Map(owners.map((owner) => [String(owner._id), owner]))
+    const tierRank = { Bronze: 0, Silver: 1, Gold: 2, Platinum: 3, Enterprise: 4 }
+    const result = listings.map((item) => {
+      const plan = ownerPlans.get(String(item.ownerId))
+      const ownerTier = plan?.tier || 'Bronze'
+      return { ...item, id: String(item._id), ownerTier, ownerBillingPeriod: plan?.billingPeriod || 'monthly', exposureRank: tierRank[ownerTier] || 0 }
+    })
+    return res.json({ listings: result })
   } catch (error) {
     return next(error)
   }
