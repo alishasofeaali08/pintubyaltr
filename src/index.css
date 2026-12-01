@@ -427,6 +427,10 @@ textarea {
   margin: 0;
   font-size: 14px;
 }
+.ic-input-group { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; }
+.ic-part-wrap { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; }
+.ic-part-wrap input { width: 100%; text-align: center; padding-inline: 5px; letter-spacing: 0.04em; }
+.ic-part-wrap span { color: var(--muted); font-weight: 700; }
 .auth-container p { margin: 16px 0 0; font-size: 13px; }
 .auth-logo { width: 64px; height: 64px; object-fit: contain; margin-bottom: 8px; }
 .auth-secondary { opacity: 0.8; }
