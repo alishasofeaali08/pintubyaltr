@@ -6,7 +6,6 @@ import UserRating from '../components/UserRating'
 import { useAuth } from '../context/useAuth'
 import { TIERS, TIER_ORDER, addFunds, getWallet, upgradeTier, yearlyTierPrice } from '../lib/tiers'
 import { getPaymentSettings } from '../lib/paymentMethods'
-import { Link } from 'react-router-dom'
 
 export default function Dashboard() {
   const { user, refresh } = useAuth()

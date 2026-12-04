@@ -87,12 +87,11 @@ export default function Community() {
   useEffect(() => {
     let active = true
     Promise.all([getPosts(), getStories()])
-      .then(([items, storyItems]) => { if (active) { setPosts(items); setStories(storyItems) } })
-    getPosts()
-      .then((feed) => {
+      .then(([feed, storyItems]) => {
         if (!active) return
         setPosts(feed.posts)
         setAvatars(feed.avatars)
+        setStories(storyItems)
       })
       .catch((err) => { if (active) setLoadError(err.message) })
     return () => { active = false }
@@ -221,35 +220,22 @@ export default function Community() {
       {loadError && <p className="form-message error" role="alert">{loadError}</p>}
 
       <section className="stories" aria-label="Community members">
-        <button type="button" className="story" onClick={() => { setContentType("Story"); setComposeOpen(true) }}>
-          <span className="story-ring story-self"><span className="story-avatar">{initials(user.name)}</span><PlusIcon className="story-plus" /></span>
-        <button type="button" className="story" onClick={() => setComposeOpen(true)}>
+        <button type="button" className="story" onClick={() => { setContentType('Story'); setComposeOpen(true) }}>
           <span className="story-ring story-self"><span className="story-avatar">{avatarContent(user.name, user.avatar)}</span><PlusIcon className="story-plus" /></span>
           <small>Your story</small>
         </button>
         {storyAuthors.filter((author) => author.id !== String(user.id)).map((author) => (
           <button type="button" className="story" key={author.id} onClick={() => setActiveStory(author.stories[0])}>
-            <span className="story-ring"><span className="story-avatar">{initials(author.name)}</span></span>
-            <small>{author.id === String(user.id) ? 'Your story' : author.name.split(' ')[0]}</small>
-          <button
-            type="button"
-            className="story"
-            key={author.id}
-            onClick={() => setFilterUser((current) => (current === author.id ? null : author.id))}
-          >
-            <span className={`story-ring${filterUser === author.id ? ' selected' : ''}`}><span className="story-avatar">{avatarContent(author.name, photoFor(author.id))}</span></span>
+            <span className="story-ring"><span className="story-avatar">{avatarContent(author.name, photoFor(author.id))}</span></span>
             <small>{author.name.split(' ')[0]}</small>
           </button>
         ))}
       </section>
 
       <section className="content-card feed-composer-prompt">
-        <span className="story-avatar">{initials(user.name)}</span>
-        <button type="button" onClick={() => { setContentType("Post"); setComposeOpen(true) }}>Share something with the community, {user.name.split(' ')[0]}…</button>
-        <button type="button" className="prompt-camera" aria-label="Add a photo or video" title="Add a photo or video" onClick={() => { setContentType("Post"); setComposeOpen(true) }}>
         <span className="story-avatar">{avatarContent(user.name, user.avatar)}</span>
-        <button type="button" onClick={() => setComposeOpen(true)}>Share something with the community, {user.name.split(' ')[0]}…</button>
-        <button type="button" className="prompt-camera" aria-label="Add a photo or video" title="Add a photo or video" onClick={() => setComposeOpen(true)}>
+        <button type="button" onClick={() => { setContentType('Post'); setComposeOpen(true) }}>Share something with the community, {user.name.split(' ')[0]}…</button>
+        <button type="button" className="prompt-camera" aria-label="Add a photo or video" title="Add a photo or video" onClick={() => { setContentType('Post'); setComposeOpen(true) }}>
           <CameraIcon />
         </button>
       </section>
