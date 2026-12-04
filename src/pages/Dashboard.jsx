@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import Modal from '../components/Modal'
+import { Link } from 'react-router-dom'
 import PageHeading from '../components/PageHeading'
+import ProfileAvatar from '../components/ProfileAvatar'
 import UserRating from '../components/UserRating'
 import { useAuth } from '../context/useAuth'
 import { TIERS, TIER_ORDER, addFunds, getWallet, upgradeTier, yearlyTierPrice } from '../lib/tiers'
@@ -8,7 +9,7 @@ import { getPaymentSettings } from '../lib/paymentMethods'
 import { Link } from 'react-router-dom'
 
 export default function Dashboard() {
-  const { user, updateProfile, refresh } = useAuth()
+  const { user, refresh } = useAuth()
   const currentTier = user.tier || 'Bronze'
   const [billingPeriod, setBillingPeriod] = useState(user.billingPeriod || 'monthly')
   const [planAudience, setPlanAudience] = useState('personal')
@@ -22,20 +23,14 @@ export default function Dashboard() {
     role: user.role || 'Tenant',
   })
   const [balance, setBalance] = useState(0)
-  const [topUp, setTopUp] = useState('')
-  const [transactions, setTransactions] = useState([])
   const [tierFeedback, setTierFeedback] = useState('')
   const [paymentSettings] = useState(() => getPaymentSettings(user.id))
   const [paymentMethod, setPaymentMethod] = useState(paymentSettings.preferred || paymentSettings.enabled[0] || '')
 
   useEffect(() => {
     let active = true
-    getWallet(5)
-      .then((wallet) => {
-        if (!active) return
-        setBalance(wallet.balance)
-        setTransactions(wallet.transactions)
-      })
+    getWallet(1)
+      .then((wallet) => { if (active) setBalance(wallet.balance) })
       .catch((err) => { if (active) setTierFeedback(err.message) })
     return () => { active = false }
   }, [user.id])
@@ -101,7 +96,8 @@ export default function Dashboard() {
     try {
       await upgradeTier(target, billingPeriod)
       await refresh()
-      await refreshWallet()
+      const wallet = await getWallet(1)
+      setBalance(wallet.balance)
       setTierFeedback(`${action} ${target} successful.`)
     } catch (err) {
       setTierFeedback(err.message || 'Unable to change your membership.')
@@ -113,7 +109,7 @@ export default function Dashboard() {
       <PageHeading
         title="Dashboard 🏆"
         subtitle={`Welcome, ${user.name || user.username}!`}
-        description="Manage your profile, membership and wallet."
+        description="Manage your profile and membership."
       />
 
       <div className="dashboard-grid">
@@ -123,10 +119,10 @@ export default function Dashboard() {
               <h2>My Profile</h2>
               <p>Manage your personal information.</p>
             </div>
-            <button type="button" className="secondary-btn" onClick={openEditor}>Edit Profile</button>
+            <Link to="/accountSettings" className="secondary-btn">Edit Profile</Link>
           </div>
           <div className="profile-info">
-            <div className="profile-avatar">{(user.name || 'U').charAt(0).toUpperCase()}</div>
+            <ProfileAvatar user={user} />
             <div className="profile-details">
               <h3>{user.name || 'User Name'}</h3>
               <p>{user.email}</p>
@@ -193,6 +189,7 @@ export default function Dashboard() {
           <div className="tier-points">
             <span>WALLET BALANCE</span>
             <h2>RM{balance.toFixed(2)}</h2>
+            <Link to="/accountSettings" className="settings-meta">Add funds in Account Settings</Link>
           </div>
         </div>
         <div className="section-heading" style={{ marginTop: 20 }}>
@@ -245,29 +242,6 @@ export default function Dashboard() {
           </button>
         </article>}
       </section>
-
-      <Modal open={editing} title="Edit Profile" subtitle="Update your personal information." onClose={() => setEditing(false)}>
-        <form onSubmit={saveProfile} className="stacked-form">
-          <label htmlFor="editName">Full Name</label>
-          <input id="editName" type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <label htmlFor="editEmail">Email Address</label>
-          <input id="editEmail" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          <label htmlFor="editPhone">Phone Number</label>
-          <input id="editPhone" type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-          <label htmlFor="editRole">Account Role</label>
-          <select id="editRole" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-            <option>Tenant</option>
-            <option>Landlord</option>
-            <option>Property Manager</option>
-            {user.role === 'Admin' && <option>Admin</option>}
-          </select>
-          {feedback && <p className="form-message error">{feedback}</p>}
-          <div className="modal-actions">
-            <button type="button" className="secondary-btn" onClick={() => setEditing(false)}>Cancel</button>
-            <button type="submit" className="primary-btn">Save Changes</button>
-          </div>
-        </form>
-      </Modal>
     </div>
   )
 }

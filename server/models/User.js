@@ -17,6 +17,8 @@ const userSchema = new Schema(
     tier: { type: String, enum: TIER_NAMES, default: 'Bronze' },
     billingPeriod: { type: String, enum: ['monthly', 'yearly'], default: 'monthly' },
     wallet: { type: Number, default: 0, min: 0 },
+    // Small profile photo stored as a data URL (resized to 256px by the client).
+    avatar: { type: String, default: '' },
   },
   { timestamps: true, versionKey: false },
 )
@@ -40,6 +42,7 @@ export function publicUser(user) {
     phone: user.phone || '',
     role: user.role || 'Tenant',
     tier: user.tier || 'Bronze',
+    avatar: user.avatar || '',
     billingPeriod: user.billingPeriod || 'monthly',
   }
 }

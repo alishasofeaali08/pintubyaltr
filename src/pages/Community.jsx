@@ -45,6 +45,11 @@ function initials(name) {
   return (name || 'U').charAt(0).toUpperCase()
 }
 
+// Inner content of a .story-avatar: the profile photo if there is one, otherwise the initial.
+function avatarContent(name, photo) {
+  return photo ? <img className="story-avatar-photo" src={photo} alt="" /> : initials(name)
+}
+
 function timeLabel(date) {
   const value = new Date(date)
   if (Number.isNaN(value.getTime())) return ''
@@ -66,6 +71,7 @@ export default function Community() {
   const [stories, setStories] = useState([])
   const [activeStory, setActiveStory] = useState(null)
   const [contentType, setContentType] = useState('Post')
+  const [avatars, setAvatars] = useState({})
   const [loadError, setLoadError] = useState('')
   const [filterUser, setFilterUser] = useState(null)
   const [comments, setComments] = useState({})
@@ -82,6 +88,12 @@ export default function Community() {
     let active = true
     Promise.all([getPosts(), getStories()])
       .then(([items, storyItems]) => { if (active) { setPosts(items); setStories(storyItems) } })
+    getPosts()
+      .then((feed) => {
+        if (!active) return
+        setPosts(feed.posts)
+        setAvatars(feed.avatars)
+      })
       .catch((err) => { if (active) setLoadError(err.message) })
     return () => { active = false }
   }, [])
@@ -91,6 +103,9 @@ export default function Community() {
     window.addEventListener(OPEN_COMPOSER_EVENT, open)
     return () => window.removeEventListener(OPEN_COMPOSER_EVENT, open)
   }, [])
+
+  // Your own photo comes from the signed-in user, so a new upload shows immediately.
+  const photoFor = (userId) => (String(userId) === String(user.id) ? user.avatar : avatars[String(userId)])
 
   const storyAuthors = useMemo(() => {
     const grouped = new Map()
@@ -208,12 +223,22 @@ export default function Community() {
       <section className="stories" aria-label="Community members">
         <button type="button" className="story" onClick={() => { setContentType("Story"); setComposeOpen(true) }}>
           <span className="story-ring story-self"><span className="story-avatar">{initials(user.name)}</span><PlusIcon className="story-plus" /></span>
+        <button type="button" className="story" onClick={() => setComposeOpen(true)}>
+          <span className="story-ring story-self"><span className="story-avatar">{avatarContent(user.name, user.avatar)}</span><PlusIcon className="story-plus" /></span>
           <small>Your story</small>
         </button>
         {storyAuthors.filter((author) => author.id !== String(user.id)).map((author) => (
           <button type="button" className="story" key={author.id} onClick={() => setActiveStory(author.stories[0])}>
             <span className="story-ring"><span className="story-avatar">{initials(author.name)}</span></span>
             <small>{author.id === String(user.id) ? 'Your story' : author.name.split(' ')[0]}</small>
+          <button
+            type="button"
+            className="story"
+            key={author.id}
+            onClick={() => setFilterUser((current) => (current === author.id ? null : author.id))}
+          >
+            <span className={`story-ring${filterUser === author.id ? ' selected' : ''}`}><span className="story-avatar">{avatarContent(author.name, photoFor(author.id))}</span></span>
+            <small>{author.name.split(' ')[0]}</small>
           </button>
         ))}
       </section>
@@ -222,6 +247,9 @@ export default function Community() {
         <span className="story-avatar">{initials(user.name)}</span>
         <button type="button" onClick={() => { setContentType("Post"); setComposeOpen(true) }}>Share something with the community, {user.name.split(' ')[0]}…</button>
         <button type="button" className="prompt-camera" aria-label="Add a photo or video" title="Add a photo or video" onClick={() => { setContentType("Post"); setComposeOpen(true) }}>
+        <span className="story-avatar">{avatarContent(user.name, user.avatar)}</span>
+        <button type="button" onClick={() => setComposeOpen(true)}>Share something with the community, {user.name.split(' ')[0]}…</button>
+        <button type="button" className="prompt-camera" aria-label="Add a photo or video" title="Add a photo or video" onClick={() => setComposeOpen(true)}>
           <CameraIcon />
         </button>
       </section>
@@ -244,7 +272,7 @@ export default function Community() {
             <article className="feed-post" key={post.id}>
               <header className="feed-post-header">
                 <button type="button" className="story-avatar" onClick={() => setFilterUser(String(post.userId))} aria-label={`View posts from ${post.author}`}>
-                  {initials(post.author)}
+                  {avatarContent(post.author, photoFor(post.userId))}
                 </button>
                 <div className="feed-post-meta">
                   <strong>{post.author}</strong>
@@ -349,7 +377,7 @@ export default function Community() {
         <form onSubmit={submitPost} className="stacked-form">
           <label htmlFor="community-content-type">Share as</label><select id="community-content-type" value={contentType} onChange={(e) => { setContentType(e.target.value); setMedia([]) }}><option>Post</option><option>Story</option></select>
           <div className="compose-author">
-            <span className="story-avatar">{initials(user.name)}</span>
+            <span className="story-avatar">{avatarContent(user.name, user.avatar)}</span>
             <div><strong>{user.name}</strong><small>{user.role || 'Tenant'}</small></div>
           </div>
           <textarea

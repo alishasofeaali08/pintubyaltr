@@ -14,6 +14,7 @@ import Marketplace from './pages/Marketplace'
 import MyListings from './pages/MyListings'
 import OurMission from './pages/OurMission'
 import Signup from './pages/Signup'
+import AccountSettings from './pages/AccountSettings'
 import MaintenanceRequests from './pages/MaintenanceRequests'
 import Announcements from './pages/Announcements'
 import RentalManagement from './pages/RentalManagement'
@@ -51,6 +52,7 @@ export default function App() {
         <Route path="/rental-management" element={<RequireAuth><RentalManagement /></RequireAuth>} />
         <Route path="/payment-management" element={<RequireAuth><PaymentManagement /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth adminOnly><AdminDashboard /></RequireAuth>} />
+        <Route path="/accountSettings" element={<RequireAuth><AccountSettings/></RequireAuth>} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

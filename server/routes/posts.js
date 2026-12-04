@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { Router } from 'express'
+import mongoose from 'mongoose'
 import { Post } from '../models/Post.js'
+import { User } from '../models/User.js'
 import { requireAuth } from '../middleware/auth.js'
 
 const router = Router()
@@ -33,7 +35,14 @@ function normalizeMedia(input) {
 router.get('/', async (req, res, next) => {
   try {
     const posts = await Post.find().sort({ date: -1 }).lean()
-    return res.json({ posts: posts.map((item) => ({ ...item, id: String(item._id) })) })
+
+    // Look up each author's current profile photo once, so photo changes show on old posts too.
+    const authorIds = [...new Set(posts.map((item) => String(item.userId)))]
+      .filter((id) => mongoose.isValidObjectId(id))
+    const authors = await User.find({ _id: { $in: authorIds }, avatar: { $ne: '' } }).select('avatar').lean()
+    const avatars = Object.fromEntries(authors.map((author) => [String(author._id), author.avatar]))
+
+    return res.json({ posts: posts.map((item) => ({ ...item, id: String(item._id) })), avatars })
   } catch (error) {
     return next(error)
   }

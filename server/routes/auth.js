@@ -3,9 +3,14 @@ import bcrypt from 'bcryptjs'
 import { User, ROLES, publicUser } from '../models/User.js'
 import { requireAuth } from '../middleware/auth.js'
 import { signToken } from '../middleware/auth.js'
+import { deleteUserAndData } from '../userCleanup.js'
 import { validateEmail, validatePhone, validateSignup } from '../validation.js'
 
 const router = Router()
+
+// Profile photos are resized to 256px on the client, so ~300 KB is plenty.
+const AVATAR_PATTERN = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/
+const AVATAR_MAX_LENGTH = 300_000
 
 router.post('/signup', async (req, res, next) => {
   try {
@@ -70,7 +75,7 @@ router.get('/me', requireAuth, (req, res) => {
 
 router.patch('/me', requireAuth, async (req, res, next) => {
   try {
-    const { name, email, phone, role } = req.body || {}
+    const { name, email, phone, role, avatar } = req.body || {}
 
     if (name !== undefined) {
       const clean = String(name).trim()
@@ -103,8 +108,58 @@ router.patch('/me', requireAuth, async (req, res, next) => {
       req.user.role = role
     }
 
+    if (avatar !== undefined) {
+      const clean = String(avatar || '')
+      if (clean && (clean.length > AVATAR_MAX_LENGTH || !AVATAR_PATTERN.test(clean))) {
+        return res.status(400).json({ error: 'Profile photo must be a PNG, JPEG or WebP image under 300 KB.' })
+      }
+      req.user.avatar = clean
+    }
+
     await req.user.save()
     return res.json({ user: publicUser(req.user) })
+  } catch (error) {
+    return next(error)
+  }
+})
+
+router.patch('/me/password', requireAuth, async (req, res, next) => {
+  try {
+    const currentPassword = String(req.body?.currentPassword || '')
+    const newPassword = String(req.body?.newPassword || '')
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ error: 'Please enter your current and new password.' })
+    }
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: 'New password must contain at least 8 characters.' })
+    }
+    const user = await User.findById(req.user._id).select('+passwordHash')
+    if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+      return res.status(401).json({ error: 'Current password is incorrect.' })
+    }
+    user.passwordHash = await bcrypt.hash(newPassword, 10)
+    await user.save()
+    return res.json({ ok: true })
+  } catch (error) {
+    return next(error)
+  }
+})
+
+router.delete('/me', requireAuth, async (req, res, next) => {
+  try {
+    const password = String(req.body?.password || '')
+    if (!password) return res.status(400).json({ error: 'Please enter your password to delete your account.' })
+
+    const user = await User.findById(req.user._id).select('+passwordHash')
+    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+      return res.status(401).json({ error: 'Password is incorrect.' })
+    }
+    if (user.role === 'Admin' && (await User.countDocuments({ role: 'Admin' })) <= 1) {
+      return res.status(400).json({ error: 'You are the only admin. Make another user an admin before deleting your account.' })
+    }
+
+    await deleteUserAndData(user)
+    return res.json({ ok: true })
   } catch (error) {
     return next(error)
   }

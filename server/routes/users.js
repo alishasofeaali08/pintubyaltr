@@ -1,11 +1,7 @@
 import { Router } from 'express'
 import { User, ROLES, TIER_NAMES, publicUser } from '../models/User.js'
 import { requireAdmin, requireAuth } from '../middleware/auth.js'
-import { Listing } from '../models/Listing.js'
-import { Post } from '../models/Post.js'
-import { Message } from '../models/Message.js'
-import { Rating } from '../models/Rating.js'
-import { Transaction } from '../models/Transaction.js'
+import { deleteUserAndData } from '../userCleanup.js'
 import { validateEmail, validatePhone } from '../validation.js'
 
 const router = Router()
@@ -72,14 +68,7 @@ router.delete('/:id', async (req, res, next) => {
     const user = await User.findById(id)
     if (!user) return res.status(404).json({ error: 'User not found.' })
 
-    await Promise.all([
-      Listing.deleteMany({ ownerId: id }),
-      Post.deleteMany({ userId: id }),
-      Message.deleteMany({ $or: [{ senderId: id }, { receiverId: id }] }),
-      Rating.deleteMany({ $or: [{ userId: id }, { raterId: id }] }),
-      Transaction.deleteMany({ userId: id }),
-      user.deleteOne(),
-    ])
+    await deleteUserAndData(user)
 
     return res.json({ ok: true })
   } catch (error) {

@@ -59,6 +59,57 @@ export async function updateProfile(profile) {
   return user
 }
 
+export async function changePassword({ currentPassword, newPassword, repeatPassword }) {
+  if (!currentPassword || !newPassword || !repeatPassword) {
+    throw new Error('Please complete all password fields.')
+  }
+  if (newPassword.length < 8) throw new Error('New password must contain at least 8 characters.')
+  if (newPassword !== repeatPassword) throw new Error('New passwords do not match.')
+  await api.patch('/auth/me/password', { currentPassword, newPassword })
+}
+
+export async function deleteAccount(password) {
+  if (!password) throw new Error('Please enter your password to delete your account.')
+  await api.delete('/auth/me', { body: { password } })
+  clearSession()
+}
+
+// Crops an image file to a centred square and returns a small JPEG data URL.
+export function resizeAvatar(file, size = 256) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith('image/')) {
+      reject(new Error('Please choose an image file.'))
+      return
+    }
+    const url = URL.createObjectURL(file)
+    const image = new Image()
+    image.onload = () => {
+      const side = Math.min(image.width, image.height)
+      const canvas = document.createElement('canvas')
+      canvas.width = size
+      canvas.height = size
+      canvas.getContext('2d').drawImage(
+        image,
+        (image.width - side) / 2,
+        (image.height - side) / 2,
+        side,
+        side,
+        0,
+        0,
+        size,
+        size,
+      )
+      URL.revokeObjectURL(url)
+      resolve(canvas.toDataURL('image/jpeg', 0.85))
+    }
+    image.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('That image could not be read.'))
+    }
+    image.src = url
+  })
+}
+
 export async function getUsers() {
   const { users } = await api.get('/users')
   return users

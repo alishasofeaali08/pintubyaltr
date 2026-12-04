@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  deleteAccount as authDeleteAccount,
   fetchCurrentUser as apiFetchCurrentUser,
   signIn as authSignIn,
   signOut as authSignOut,
   updateProfile as authUpdateProfile,
 } from '../lib/auth'
 import { clearSession, getCachedUser, getToken } from '../lib/session'
-import { AuthContext } from './authContext'
+import { AuthContext } from './authContextObject'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => (getToken() ? getCachedUser() : null))
@@ -54,6 +55,11 @@ export function AuthProvider({ children }) {
     return nextUser
   }, [])
 
+  const deleteAccount = useCallback(async (password) => {
+    await authDeleteAccount(password)
+    setUser(null)
+  }, [])
+
   const value = useMemo(
     () => ({
       user,
@@ -63,9 +69,10 @@ export function AuthProvider({ children }) {
       signIn,
       signOut,
       updateProfile,
+      deleteAccount,
       refresh,
     }),
-    [user, initializing, signIn, signOut, updateProfile, refresh],
+    [user, initializing, signIn, signOut, updateProfile, deleteAccount, refresh],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

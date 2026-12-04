@@ -116,7 +116,7 @@ export default function Layout() {
                 <NavLink to="/dashboard" className="popover-item" onClick={() => setActiveMenu(null)} role="menuitem">My Dashboard · Profile &amp; Wallet</NavLink>
                 <NavLink to="/my-listings" className="popover-item" onClick={() => setActiveMenu(null)} role="menuitem">My Listings</NavLink>
                 {isAdmin && <NavLink to="/admin" className="popover-item" onClick={() => setActiveMenu(null)} role="menuitem">Admin Portal</NavLink>}
-                <button type="button" className="popover-item disabled" disabled role="menuitem">Account Settings <span className="popover-badge">Soon</span></button>
+                <NavLink to="/accountSettings" className="popover-item" onClick={() => setActiveMenu(null)} role="menuitem">Account Settings</NavLink>
                 <button type="button" className="popover-item nav-action" onClick={handleLogout} role="menuitem">Log Out</button>
               </>
             ) : (
