@@ -3,57 +3,68 @@ import { api } from './api'
 export const TIERS = {
   Bronze: {
     price: 0,
-    description: 'Enjoy essential PINTU features and community access.',
+    annualPrice: 0,
+    description: 'For individual landlords and first-time property advertisers.',
     benefits: [
-      'Basic property listing visibility',
-      'Access to PINTU community',
-      'Standard community post visibility',
-      'Access to public property events',
-      'Basic property recommendations',
+      'Up to 2 active property listings',
+      'Standard property exposure',
+      'Basic property management dashboard',
+      'Direct enquiries from interested buyers or tenants',
+      'Basic listing performance statistics',
     ],
   },
   Silver: {
-    price: 19.9,
-    description: 'Unlock enhanced account features and priority enquiries.',
+    price: 79,
+    annualPrice: 790,
+    description: 'For active landlords and part-time property agents.',
     benefits: [
-      'All Bronze benefits',
-      'Priority visibility for community posts',
-      'One promotional pinned post opportunity',
-      'Increased property listing exposure',
-      'AI-powered property recommendations',
+      'Up to 10 active property listings',
+      'Higher listing visibility',
+      '2 featured listing boosts per month',
+      'AI-powered property description generation',
+      'Property comparison insights',
+      'Enquiry and lead management',
+      'Performance analytics',
     ],
   },
   Gold: {
-    price: 39.9,
-    description: 'Enjoy premium property services and exclusive offers.',
+    price: 149,
+    annualPrice: 1490,
+    description: 'For full-time property agents and small agencies.',
     benefits: [
-      'All Silver benefits',
-      'More frequent pinned community posts',
-      'Featured property advertisements',
-      'Enhanced visibility across community pages',
-      'Priority participation in PINTU events',
+      'Up to 30 active property listings',
+      'Priority listing placement',
+      '5 featured listing boosts per month',
+      'Advanced AI property matching',
+      'AI-generated marketing descriptions',
+      'Advanced property market insights',
+      'Verified agent profile badge',
+      'Lead tracking and analytics',
     ],
   },
   Platinum: {
-    price: 69.9,
-    description: 'Access premium support and exclusive membership benefits.',
+    price: 299,
+    annualPrice: 2990,
+    description: 'For established agencies, property teams and developers.',
     benefits: [
-      'All Gold benefits',
-      'Premium pinned community posts',
-      'Featured advertisements across PINTU',
-      'Maximum property listing exposure',
-      'Advanced AI-powered advertising recommendations',
+      'Up to 100 active property listings',
+      'Maximum listing visibility',
+      '15 featured listing boosts per month',
+      'Advanced AI property recommendations',
+      'Comprehensive market and pricing analytics',
+      'Priority lead management',
+      'Premium agency profile',
+      'Up to 5 agent accounts',
+      'Priority customer support',
     ],
-  },
-  Enterprise: {
-    price: 119.9,
-    description: 'Maximum exposure and priority tools for high volume property teams.',
-    benefits: ['All Platinum benefits', 'Top placement in property listings', 'Priority exposure across marketplace browsing', 'Designed for property teams'],
   },
 }
 
-export const TIER_ORDER = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Enterprise']
+export const TIER_ORDER = ['Bronze', 'Silver', 'Gold', 'Platinum']
+
+// Annual price equals 10 monthly payments — 2 months free.
 export const yearlyTierPrice = (monthlyPrice) => Math.round(monthlyPrice * 10 * 100) / 100
+
 export const STARTING_BALANCE = 0
 
 export async function getWallet(limit = 5) {

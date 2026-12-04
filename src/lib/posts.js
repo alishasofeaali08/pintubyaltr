@@ -13,7 +13,6 @@ export async function createPost(details) {
   const { post } = await api.post('/posts', details)
   return post
 }
-
 export async function deletePost(id) {
   await api.delete(`/posts/${id}`)
 }

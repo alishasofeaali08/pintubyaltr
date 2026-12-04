@@ -4,102 +4,44 @@ import PageHeading from '../components/PageHeading'
 import ProfileAvatar from '../components/ProfileAvatar'
 import UserRating from '../components/UserRating'
 import { useAuth } from '../context/useAuth'
-import { TIERS, TIER_ORDER, addFunds, getWallet, upgradeTier, yearlyTierPrice } from '../lib/tiers'
-import { getPaymentSettings } from '../lib/paymentMethods'
+import { TIERS, TIER_ORDER, getWallet, upgradeTier } from '../lib/tiers'
 
 export default function Dashboard() {
   const { user, refresh } = useAuth()
   const currentTier = user.tier || 'Bronze'
-  const [billingPeriod, setBillingPeriod] = useState(user.billingPeriod || 'monthly')
-  const [planAudience, setPlanAudience] = useState('personal')
 
-  const [editing, setEditing] = useState(false)
-  const [feedback, setFeedback] = useState('')
-  const [form, setForm] = useState({
-    name: user.name || '',
-    email: user.email || '',
-    phone: user.phone || '',
-    role: user.role || 'Tenant',
-  })
+  const [billingPeriod, setBillingPeriod] = useState('monthly')
   const [balance, setBalance] = useState(0)
   const [tierFeedback, setTierFeedback] = useState('')
-  const [paymentSettings] = useState(() => getPaymentSettings(user.id))
-  const [paymentMethod, setPaymentMethod] = useState(paymentSettings.preferred || paymentSettings.enabled[0] || '')
+  const [tierError, setTierError] = useState('')
 
   useEffect(() => {
     let active = true
     getWallet(1)
       .then((wallet) => { if (active) setBalance(wallet.balance) })
-      .catch((err) => { if (active) setTierFeedback(err.message) })
+      .catch(() => {})
     return () => { active = false }
   }, [user.id])
 
-  const refreshWallet = async () => {
-    const wallet = await getWallet(5)
-    setBalance(wallet.balance)
-    setTransactions(wallet.transactions)
-  }
-
-  const openEditor = () => {
-    setForm({
-      name: user.name || '',
-      email: user.email || '',
-      phone: user.phone || '',
-      role: user.role || 'Tenant',
-    })
-    setFeedback('')
-    setEditing(true)
-  }
-
-  const saveProfile = async (event) => {
-    event.preventDefault()
-    const { name, email, phone, role } = form
-    if (name.trim().length < 3) return setFeedback('Name must contain at least 3 characters.')
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setFeedback('Please enter a valid email address.')
-    if (phone && !/^(\+?6?01)[0-46-9]-?[0-9]{7,8}$/.test(phone)) {
-      return setFeedback('Please enter a valid Malaysian phone number.')
-    }
-
-    try {
-      await updateProfile({ name: name.trim(), email: email.trim(), phone: phone.trim(), role })
-      setEditing(false)
-      setFeedback('')
-    } catch (err) {
-      setFeedback(err.message || 'Unable to save your profile.')
-    }
-    return undefined
-  }
-
-  const handleTopUp = async (event) => {
-    event.preventDefault()
-    const amount = Number(topUp)
-    try {
-      const result = await addFunds(amount, paymentMethod)
-      setTopUp('')
-      setTierFeedback(`RM${amount.toFixed(2)} added to your wallet.`)
-      setBalance(result.balance)
-      await refreshWallet()
-    } catch (err) {
-      setTierFeedback(err.message || 'Unable to add funds.')
-    }
-  }
-
   const selectTier = async (target) => {
-    if (target === currentTier && billingPeriod === (user.billingPeriod || 'monthly')) return
-    const price = (tier) => billingPeriod === 'yearly' ? yearlyTierPrice(TIERS[tier].price) : TIERS[tier].price
-    const currentPrice = (tier) => (user.billingPeriod || 'monthly') === 'yearly' ? yearlyTierPrice(TIERS[tier].price) : TIERS[tier].price
-    const amount = Math.max(0, price(target) - currentPrice(currentTier))
-    const action = amount > 0 ? 'Upgrade to' : 'Switch to'
-    if (!window.confirm(`${action} ${target}${amount > 0 ? ` for RM${amount.toFixed(2)}` : ' (free)'}?`)) return
+    if (target === currentTier) return
+    const targetTier = TIERS[target]
+    const price = billingPeriod === 'yearly' ? targetTier.annualPrice : targetTier.price
+    const currentPrice = billingPeriod === 'yearly' ? TIERS[currentTier].annualPrice : TIERS[currentTier].price
+    const cost = Math.max(0, price - currentPrice)
+    const label = cost > 0 ? `RM${cost.toFixed(2)} will be deducted from your wallet` : 'free'
+    if (!window.confirm(`Switch to ${target} (${label})?`)) return
 
+    setTierFeedback('')
+    setTierError('')
     try {
       await upgradeTier(target, billingPeriod)
       await refresh()
       const wallet = await getWallet(1)
       setBalance(wallet.balance)
-      setTierFeedback(`${action} ${target} successful.`)
+      setTierFeedback(`Switched to ${target}.`)
     } catch (err) {
-      setTierFeedback(err.message || 'Unable to change your membership.')
+      setTierError(err.message || 'Unable to change your plan.')
     }
   }
 
@@ -108,9 +50,10 @@ export default function Dashboard() {
       <PageHeading
         title="Dashboard 🏆"
         subtitle={`Welcome, ${user.name || user.username}!`}
-        description="Manage your profile and membership."
+        description="Manage your profile and subscription."
       />
 
+      {/* Profile card */}
       <div className="dashboard-grid">
         <section className="content-card profile-card">
           <div className="section-heading">
@@ -136,110 +79,89 @@ export default function Dashboard() {
           </div>
         </section>
 
-        <section className="content-card wallet-card">
+        {/* Current plan summary */}
+        <section className="content-card">
           <div className="section-heading">
-            <div><h2>My Wallet</h2><p>Demo balance for membership payments.</p></div>
-            <Link className="secondary-btn" to="/payment-management">Payment settings</Link>
-          </div>
-          <div className="wallet-balance">RM{balance.toFixed(2)}</div>
-          <p className="muted">Configured methods: {paymentSettings.enabled.length ? paymentSettings.enabled.join(', ') : 'None yet'}</p>
-          <form className="topup-form" onSubmit={handleTopUp}>
-            {paymentSettings.enabled.length > 0 && <select aria-label="Payment method" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>{paymentSettings.enabled.map((method) => <option key={method}>{method}</option>)}</select>}
-            <input type="number" min="1" max="1000" step="0.01" value={topUp} onChange={(event) => setTopUp(event.target.value)} placeholder="Amount (RM)" aria-label="Top-up amount" />
-            <button type="submit" className="secondary-btn">Add Funds</button>
-          </form>
-          {tierFeedback && <p className="form-message success">{tierFeedback}</p>}
-          <h3 className="block-title">Recent payments</h3>
-          {transactions.length === 0 ? (
-            <p className="muted">No payments yet.</p>
-          ) : (
-            <div className="transaction-list">
-              {transactions.map((item) => (
-                <div className="transaction-item" key={item._id || item.id}>
-                  <div>
-                    <strong>{item.type === 'top-up' ? 'Wallet top-up' : `${item.tier} membership${item.billingPeriod ? ` · ${item.billingPeriod}` : ''}`}</strong>
-                    <small>{new Date(item.date).toLocaleString()}</small>
-                    {item.method && <small>Method: {item.method}</small>}
-                  </div>
-                  <span className={item.type === 'top-up' ? 'amount-plus' : 'amount-minus'}>
-                    {item.type === 'top-up' ? '+' : '-'}RM{Number(item.amount).toFixed(2)}
-                  </span>
-                </div>
-              ))}
+            <div>
+              <h2>Current Plan</h2>
+              <p>{TIERS[currentTier].description}</p>
             </div>
-          )}
+            <span className={`tier-badge tier-badge-${currentTier.toLowerCase()}`}>{currentTier}</span>
+          </div>
+          <div className="current-tier">
+            <div>
+              <span>YOUR PLAN</span>
+              <h2>{currentTier}</h2>
+              <p>{currentTier === 'Bronze' ? 'Free forever' : `RM${TIERS[currentTier].price} / month`}</p>
+            </div>
+            <div className="tier-points">
+              <span>WALLET BALANCE</span>
+              <h2>RM{balance.toFixed(2)}</h2>
+              <Link to="/accountSettings" className="settings-meta">Manage payments</Link>
+            </div>
+          </div>
+          <ul className="tier-benefits-summary">
+            {TIERS[currentTier].benefits.map((b) => <li key={b}>✓ {b}</li>)}
+          </ul>
         </section>
       </div>
 
+      {/* Tier selection */}
       <section className="content-card tier-section">
         <div className="section-heading">
           <div>
-            <h2>My Membership</h2>
-            <p>{TIERS[currentTier].description}</p>
+            <h2>Subscription Plans</h2>
+            <p>Choose the plan that fits your needs. Upgrade or downgrade at any time.</p>
           </div>
-          <span className="role-badge">Current: {currentTier}</span>
-        </div>
-        <div className="current-tier">
-          <div>
-            <span>YOUR CURRENT TIER</span>
-            <h2>{currentTier}</h2>
-            <p>{TIER_ORDER.indexOf(currentTier) + 1} of {TIER_ORDER.length} tiers</p>
+          <div className="billing-toggle" role="group" aria-label="Billing period">
+            <button
+              type="button"
+              className={billingPeriod === 'monthly' ? 'active' : ''}
+              onClick={() => setBillingPeriod('monthly')}
+            >Monthly</button>
+            <button
+              type="button"
+              className={billingPeriod === 'yearly' ? 'active' : ''}
+              onClick={() => setBillingPeriod('yearly')}
+            >Yearly <span className="billing-save-badge">2 months free</span></button>
           </div>
-          <div className="tier-points">
-            <span>WALLET BALANCE</span>
-            <h2>RM{balance.toFixed(2)}</h2>
-            <Link to="/accountSettings" className="settings-meta">Add funds in Account Settings</Link>
-          </div>
         </div>
-        <div className="section-heading" style={{ marginTop: 20 }}>
-          <div><h3>Choose billing</h3><p>Yearly plans cost 10 monthly payments.</p></div>
-          <select aria-label="Billing period" value={billingPeriod} onChange={(event) => setBillingPeriod(event.target.value)}>
-            <option value="monthly">Monthly</option><option value="yearly">Yearly</option>
-          </select>
-        </div>
-        <div className="plan-audience-tabs" role="tablist" aria-label="Membership type">
-          <button type="button" role="tab" aria-selected={planAudience === 'personal'} className={planAudience === 'personal' ? 'active' : ''} onClick={() => setPlanAudience('personal')}>Personal</button>
-          <button type="button" role="tab" aria-selected={planAudience === 'business'} className={planAudience === 'business' ? 'active' : ''} onClick={() => setPlanAudience('business')}>Business</button>
-        </div>
-        {planAudience === 'personal' && <div className="tier-grid">
-          {TIER_ORDER.filter((name) => name !== 'Enterprise').map((name) => {
-            const price = billingPeriod === 'yearly' ? yearlyTierPrice(TIERS[name].price) : TIERS[name].price
-            const existingPrice = (user.billingPeriod || 'monthly') === 'yearly' ? yearlyTierPrice(TIERS[currentTier].price) : TIERS[currentTier].price
-            const difference = Math.max(0, price - existingPrice)
-            const isCurrent = name === currentTier && billingPeriod === (user.billingPeriod || 'monthly')
+
+        {tierFeedback && <p className="form-message success" aria-live="polite">{tierFeedback}</p>}
+        {tierError && <p className="form-message error" role="alert">{tierError}</p>}
+
+        <div className="tier-grid">
+          {TIER_ORDER.map((name) => {
+            const tier = TIERS[name]
+            const price = billingPeriod === 'yearly' ? tier.annualPrice : tier.price
+            const isCurrent = name === currentTier
+            const isDowngrade = TIER_ORDER.indexOf(name) < TIER_ORDER.indexOf(currentTier)
             return (
               <article className={`tier-card ${name.toLowerCase()}${isCurrent ? ' selected' : ''}`} key={name}>
+                {isCurrent && <span className="tier-current-badge">Current plan</span>}
                 <h3>{name}</h3>
-                <h2>{price === 0 ? 'FREE' : `RM${price.toFixed(2)}`}<small> / {billingPeriod === 'yearly' ? 'year' : 'month'}</small></h2>
-                <ul>{TIERS[name].benefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
+                <div className="tier-price">
+                  {price === 0
+                    ? <span className="tier-price-amount">FREE</span>
+                    : <><span className="tier-price-amount">RM{price.toFixed(0)}</span><small> / {billingPeriod === 'yearly' ? 'year' : 'month'}</small></>}
+                  {billingPeriod === 'yearly' && price > 0 && (
+                    <p className="tier-price-saving">Save RM{(tier.price * 2).toFixed(0)} vs monthly</p>
+                  )}
+                </div>
+                <p className="tier-description">{tier.description}</p>
+                <ul>{tier.benefits.map((b) => <li key={b}>{b}</li>)}</ul>
                 <button
                   type="button"
-                  className="primary-btn"
+                  className={isCurrent ? 'secondary-btn' : 'primary-btn'}
                   disabled={isCurrent}
                   onClick={() => selectTier(name)}
                 >
-                  {isCurrent ? 'Current Tier' : difference > 0 ? `Upgrade · RM${difference.toFixed(2)}` : 'Switch Free'}
+                  {isCurrent ? 'Current plan' : isDowngrade ? `Downgrade to ${name}` : `Upgrade to ${name}`}
                 </button>
               </article>
             )
           })}
-        </div>}
-        {planAudience === 'business' && <article id="business-plan" className={`enterprise-plan${currentTier === 'Enterprise' ? ' selected' : ''}`}>
-          <div className="enterprise-plan-copy">
-            <span className="role-badge">Business plan</span>
-            <h3>Enterprise · RM{(billingPeriod === 'yearly' ? yearlyTierPrice(TIERS.Enterprise.price) : TIERS.Enterprise.price).toFixed(2)} / {billingPeriod === 'yearly' ? 'year' : 'month'}</h3>
-            <p>More capability and visibility for your business.</p>
-            <ul>{TIERS.Enterprise.benefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
-          </div>
-          <button
-            type="button"
-            className="primary-btn"
-            disabled={currentTier === 'Enterprise' && billingPeriod === (user.billingPeriod || 'monthly')}
-            onClick={() => selectTier('Enterprise')}
-          >
-            {currentTier === 'Enterprise' && billingPeriod === (user.billingPeriod || 'monthly') ? 'Current Tier' : 'Choose Enterprise'}
-          </button>
-        </article>}
+        </div>
       </section>
     </div>
   )
