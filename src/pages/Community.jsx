@@ -21,6 +21,12 @@ import { OPEN_COMPOSER_EVENT } from '../lib/events'
 import { addPostComment, createPost, deletePost, getPosts, toggleLikePost } from '../lib/posts'
 import { createStory, getStories } from '../lib/stories'
 
+const MY_STATES = [
+  'Johor', 'Kedah', 'Kelantan', 'Kuala Lumpur', 'Labuan', 'Melaka',
+  'Negeri Sembilan', 'Pahang', 'Penang', 'Perak', 'Perlis', 'Putrajaya',
+  'Sabah', 'Sarawak', 'Selangor', 'Terengganu',
+]
+
 function readMediaFile(file) {
   return new Promise((resolve, reject) => {
     const isVideo = file.type.startsWith('video/')
@@ -74,10 +80,13 @@ export default function Community() {
   const [avatars, setAvatars] = useState({})
   const [loadError, setLoadError] = useState('')
   const [filterUser, setFilterUser] = useState(null)
+  const [filterArea, setFilterArea] = useState('')
+  const [filterCategory, setFilterCategory] = useState('')
   const [comments, setComments] = useState({})
   const [chat, setChat] = useState(null)
   const [composeOpen, setComposeOpen] = useState(() => Boolean(location.state?.compose))
   const [caption, setCaption] = useState('')
+  const [postArea, setPostArea] = useState('')
   const [media, setMedia] = useState([])
   const [composeError, setComposeError] = useState('')
   const [posting, setPosting] = useState(false)
@@ -117,14 +126,18 @@ export default function Community() {
     return [...grouped.values()]
   }, [stories])
 
-  const visible = useMemo(
-    () => (filterUser ? posts.filter((post) => String(post.userId) === filterUser) : posts),
-    [posts, filterUser],
-  )
+  const visible = useMemo(() => {
+    let result = posts
+    if (filterUser) result = result.filter((post) => String(post.userId) === filterUser)
+    if (filterArea) result = result.filter((post) => post.area === filterArea)
+    if (filterCategory) result = result.filter((post) => post.category === filterCategory)
+    return result
+  }, [posts, filterUser, filterArea, filterCategory])
 
   const closeComposer = () => {
     setComposeOpen(false)
     setCaption('')
+    setPostArea('')
     setMedia([])
     setComposeError('')
     if (location.state?.compose) {
@@ -161,7 +174,7 @@ export default function Community() {
         const story = await createStory({ content, media: media.slice(0, 1) })
         setStories((current) => [story, ...current])
       } else {
-        const post = await createPost({ content, media })
+        const post = await createPost({ content, media, area: postArea })
         setPosts((current) => [post, ...current])
         setFilterUser(null)
       }
@@ -232,6 +245,7 @@ export default function Community() {
         ))}
       </section>
 
+
       <section className="content-card feed-composer-prompt">
         <span className="story-avatar">{avatarContent(user.name, user.avatar)}</span>
         <button type="button" onClick={() => { setContentType('Post'); setComposeOpen(true) }}>Share something with the community, {user.name.split(' ')[0]}…</button>
@@ -239,6 +253,39 @@ export default function Community() {
           <CameraIcon />
         </button>
       </section>
+
+       {/* Filter bar */}
+      <div className="feed-filters">
+        <select
+          className="feed-filter-select"
+          value={filterArea}
+          onChange={(e) => setFilterArea(e.target.value)}
+          aria-label="Filter by area"
+        >
+          <option value="">All Areas</option>
+          {MY_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <select
+          className="feed-filter-select"
+          value={filterCategory}
+          onChange={(e) => setFilterCategory(e.target.value)}
+          aria-label="Filter by category"
+        >
+          <option value="">All Categories</option>
+          {['General Discussion', 'Property Listings', 'Rental Tips', 'Market Updates', 'Maintenance', 'Events'].map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
+        {(filterArea || filterCategory) && (
+          <button
+            type="button"
+            className="feed-filter-clear"
+            onClick={() => { setFilterArea(''); setFilterCategory('') }}
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
 
       {filteredAuthor && (
         <div className="feed-filter">
@@ -262,7 +309,7 @@ export default function Community() {
                 </button>
                 <div className="feed-post-meta">
                   <strong>{post.author}</strong>
-                  <small>{post.role || 'Tenant'} · {timeLabel(post.date)}</small>
+                  <small>{post.role || 'Tenant'} · {timeLabel(post.date)}{post.area ? ` · 📍 ${post.area}` : ''}</small>
                 </div>
                 {isOwnPost ? (
                   <button type="button" className="icon-btn" title="Delete post" aria-label="Delete post" onClick={() => removePost(post.id)}>
@@ -362,6 +409,11 @@ export default function Community() {
       <Modal open={composeOpen} title={`Create a ${contentType}`} subtitle={contentType === "Story" ? "Stories disappear automatically after 24 hours." : "Posts stay on your profile until you delete them."} onClose={closeComposer} className="compose-modal">
         <form onSubmit={submitPost} className="stacked-form">
           <label htmlFor="community-content-type">Share as</label><select id="community-content-type" value={contentType} onChange={(e) => { setContentType(e.target.value); setMedia([]) }}><option>Post</option><option>Story</option></select>
+          <label htmlFor="community-area">Area in Malaysia (optional)</label>
+          <select id="community-area" value={postArea} onChange={(e) => setPostArea(e.target.value)}>
+            <option value="">— Select area —</option>
+            {MY_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
           <div className="compose-author">
             <span className="story-avatar">{avatarContent(user.name, user.avatar)}</span>
             <div><strong>{user.name}</strong><small>{user.role || 'Tenant'}</small></div>

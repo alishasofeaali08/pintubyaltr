@@ -53,6 +53,7 @@ router.post('/', requireAuth, async (req, res, next) => {
     const title = String(req.body?.title || '').trim()
     const content = String(req.body?.content || '').trim()
     const category = String(req.body?.category || 'General Discussion').trim() || 'General Discussion'
+    const area = String(req.body?.area || '').trim()
 
     let media
     try {
@@ -74,6 +75,7 @@ router.post('/', requireAuth, async (req, res, next) => {
       title,
       content,
       category,
+      area,
       media,
       likes: [],
       comments: [],

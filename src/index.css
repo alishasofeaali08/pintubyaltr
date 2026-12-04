@@ -603,7 +603,73 @@ textarea {
 .tier-card.silver { border-color: #b8c0c8; }
 .tier-card.gold { border-color: #d8bd72; }
 .tier-card.platinum { border-color: #9d8cc4; }
-.tier-card.enterprise { border-color: #6f7d5a; background: rgba(240, 244, 232, 0.45); }
+
+/* Tier price block */
+.tier-price { margin: 10px 0 6px; }
+.tier-price-amount { font-size: 1.8rem; font-weight: 700; color: var(--accent-dark); }
+.tier-price small { color: var(--muted); font-size: 0.85rem; }
+.tier-price-saving { margin: 2px 0 0; font-size: 11px; color: #46622f; font-weight: 600; }
+.tier-description { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+
+/* Current plan badge on the card */
+.tier-current-badge {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Tier badge in the plan summary card */
+.tier-badge {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+}
+.tier-badge-bronze  { background: #9e7c4f; }
+.tier-badge-silver  { background: #7a8d9f; }
+.tier-badge-gold    { background: #b8972a; }
+.tier-badge-platinum { background: #7b6cad; }
+
+/* Benefits list in the current plan summary */
+.tier-benefits-summary { padding-left: 0; margin: 14px 0 0; list-style: none; }
+.tier-benefits-summary li { padding: 4px 0; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--border); }
+.tier-benefits-summary li:last-child { border-bottom: none; }
+
+/* Billing period toggle */
+.billing-toggle {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+}
+.billing-toggle button {
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.billing-toggle button.active { background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,0.12); font-weight: 600; }
+.billing-save-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #46622f;
+  color: #fff;
+  font-size: 10px;
+  vertical-align: middle;
+}
 .enterprise-plan {
   display: flex;
   align-items: center;
@@ -1012,6 +1078,37 @@ button.rating-star:focus-visible { outline: 2px solid var(--accent); outline-off
   cursor: pointer;
 }
 .prompt-camera svg { width: 19px; height: 19px; }
+
+.feed-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 2px;
+}
+
+.feed-filter-select {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12px;
+  color: inherit;
+  cursor: pointer;
+  width: auto;
+  min-width: 0;
+}
+
+.feed-filter-clear {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  font-size: 12px;
+  color: var(--danger);
+  cursor: pointer;
+}
+.feed-filter-clear:hover { background: #fdecec; }
 
 .feed-filter {
   display: flex;

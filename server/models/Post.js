@@ -29,6 +29,7 @@ const postSchema = new Schema(
     title: { type: String, default: '' },
     content: { type: String, default: '' },
     category: { type: String, default: 'General Discussion' },
+    area: { type: String, default: '' },
     media: { type: [mediaSchema], default: [] },
     likes: { type: [String], default: [] },
     comments: { type: [commentSchema], default: [] },
